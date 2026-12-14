@@ -41,7 +41,7 @@ changing the Task. See the [package README](template/README.md) for commands.
 
 The starter includes one Conda environment named `runtime`. Additional
 environments share the same public Apptainer image and release. Each target
-selects its tools by path.
+selects its environment with `micromamba run -p /opt/conda/envs/<name>`.
 
 The template assumes Linux x86-64, Python
 3.12, gwflow 1.1.0 through the latest stable 1.x, and the MOMA-AUH Conda
