@@ -1,9 +1,7 @@
 # gwflow package template
 
 Start a public MOMA-AUH Task package from a working example. Use the same
-GitHub settings and required check across packages. The starting point is
-[gwflow-dna-read-alignment at cda3594](https://github.com/MOMA-AUH/gwflow-dna-read-alignment/tree/cda35942ca1646ecb8cbe34caf21fb856d82d986)
-and its MIT-licensed CI and release scripts.
+GitHub settings and required check across packages.
 
 ## Create a local package
 
