@@ -1,0 +1,6 @@
+name: tls
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - openssl=3.5

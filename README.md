@@ -35,11 +35,15 @@ changing the Task. See the [package README](template/README.md) for commands.
 | --- | --- |
 | `src/<module>/` and explicit public exports | Replace the example inputs, parameters, resources, Task, and exports. Update the recipe import test. |
 | `example/` and installed-package tests | Replace the example files and expected results. Exercise cleanup, reuse, and changed parameters. |
-| `images/runtime/` | Choose tools, regenerate the explicit Linux lock, and add image probes. Keep the base pinned by digest. |
+| `images/runtime/envs/` | [Choose tools and lock each environment](template/README.md#change-the-runtime). Add image probes. Keep the base pinned by digest. |
 | `pyproject.toml`, noarch recipe, and release guide | Write the description, supported versions, README, and release notes. Check the license. |
 | `gwflow-ci` and protected tags | Keep the job name stable even when internal jobs change. Retain the source manifest as `{}`. |
 
-This first version assumes one public Apptainer image, Linux x86-64, Python
+The starter includes one Conda environment named `runtime`. Additional
+environments share the same public Apptainer image and release. Each target
+selects its tools by path.
+
+The template assumes Linux x86-64, Python
 3.12, gwflow 1.1.0 through the latest stable 1.x, and the MOMA-AUH Conda
 channel. Multi-image or private deployments need a separate release design.
 

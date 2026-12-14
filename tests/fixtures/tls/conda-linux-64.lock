@@ -1,0 +1,7 @@
+# platform: linux-64
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda#8c104262bf331b14478e36c6cedd63b558d4b7ff96f218742a91878353edeed1
+https://conda.anaconda.org/conda-forge/linux-64/libgomp-16.2.0-he0feb66_8.conda#66aa3729152f1bad108959d3000dd2bdb21115cf0a126a74c8b063acc8af5edd
+https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda#1dd3fffd892081df9726d7eb7e0dea6198962ba775bd88842135a4ddb4deb3c9
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-16.2.0-ha9f2e26_8.conda#95d27d2942f5fc6e381bfd5e3113476aa67e92a79f74c482685fb423cc114618
+https://conda.anaconda.org/conda-forge/linux-64/openssl-3.5.10-h781a0a9_0.conda#57e4df9df78560e0399ed0c43d13889f9f3196a7d34da00b804dd22477dbf735

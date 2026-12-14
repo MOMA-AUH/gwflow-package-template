@@ -27,6 +27,10 @@ class RenderTests(unittest.TestCase):
             self.assertEqual(project["name"], dest.name)
             self.assertEqual(json.loads((dest / "src/gwflow_qc_2/image-manifest.json").read_text()), {})
             self.assertTrue((dest / "docs/releases" / f"v{project['version']}.md").is_file())
+            envs = dest / "images/runtime/envs"
+            self.assertEqual(list(envs.iterdir()), [envs / "runtime"])
+            for filename in ("environment.yml", "conda-linux-64.lock"):
+                self.assertTrue((envs / "runtime" / filename).read_bytes().strip())
             for path in dest.rglob("*"):
                 if not path.is_file():
                     continue

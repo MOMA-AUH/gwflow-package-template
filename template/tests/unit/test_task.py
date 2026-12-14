@@ -1,4 +1,6 @@
+import shlex
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,7 +33,10 @@ class CountTests(unittest.TestCase):
             Path(work, "input.txt").write_text("a\r\n\r\ncafé", encoding="utf-8")
             for minimum, expected in ((0, 3), (1, 2), (2, 1), (5, 0)):
                 spec = build(minimum).targets["count"].spec
-                subprocess.run(["bash", "-ec", spec], cwd=work, check=True)
+                interpreter, args = spec.split(" ", 1)
+                self.assertEqual(interpreter, "/opt/conda/envs/runtime/bin/python")
+                # Exercise the same arguments outside Apptainer for the offline test.
+                subprocess.run(["bash", "-ec", f"{shlex.quote(sys.executable)} {args}"], cwd=work, check=True)
                 self.assertEqual(Path(work, "count.txt").read_text(), f"{expected}\n")
 
     def test_only_analysis_changes_the_command(self):
