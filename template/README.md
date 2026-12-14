@@ -43,13 +43,51 @@ when a parameter changes. See [the release guide](docs/releasing.md).
 
 ## Change the runtime
 
-Keep tools in [the image environment](images/runtime/environment.yml) and
-add version or behavior probes to `%test` in the definition. Regenerate
-the explicit SHA-256 lock on x86-64 Linux with a fresh prefix, review the
-diff, then rebuild and retest. Never commit credentials or local channels.
+All targets share one Apptainer image. The starter has one Conda environment
+in [envs/runtime](images/runtime/envs/runtime). Add another when tools need
+incompatible dependencies. Each directory under `images/runtime/envs/` maps
+to `/opt/conda/envs/<directory>` in the image. Use a lowercase letter followed
+by lowercase letters, digits, underscores, or hyphens.
+
+For example, to add a separate environment for jq, create
+`images/runtime/envs/json/environment.yml` with these contents.
+
+```yaml
+name: json
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - jq
+```
+
+Generate the explicit SHA-256 lock on x86-64 Linux. Use a fresh prefix each
+time you edit an environment. Set `env` to the directory you changed.
 
 ```bash
+env=images/runtime/envs/json
 scratch=$(mktemp -d)
-conda env create -p "$scratch/tools" -f images/runtime/environment.yml
-conda list -p "$scratch/tools" --explicit --sha256 > images/runtime/conda-linux-64.lock
+conda env create -p "$scratch/tools" -f "$env/environment.yml"
+conda list -p "$scratch/tools" --explicit --sha256 > "$env/conda-linux-64.lock"
 ```
+
+Review and commit both files. The build copies the entire `envs/` directory
+into the public image and installs from the locks. Keep credentials, private
+channels, and unrelated files out of this directory.
+
+Select the executable in each target's tracked command. For example, with
+`input.json` staged and `output.json` declared as an output, use
+
+```python
+target << "/opt/conda/envs/json/bin/jq -S . input.json > output.json"
+```
+
+For tools that invoke other programs by name, prepend the same environment's
+`bin` directory to `PATH` in that target. The image sets no global default.
+Add a probe such as `/opt/conda/envs/json/bin/jq --version` to `%test` in
+[Apptainer.def](images/runtime/Apptainer.def). Update the sample probe and
+Task if you rename or remove `runtime`.
+
+Rebuild and [test the checkout](#test-a-checkout). CI verifies each embedded
+lock and the installed packages in its own prefix. Changing any environment
+changes the fingerprint of the shared image.

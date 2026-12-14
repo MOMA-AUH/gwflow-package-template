@@ -122,18 +122,53 @@ directory.mkdir(parents=True)
                 self.assertNotEqual(first, key())
             (self.work / "pyproject.toml").write_text("version = '9.9.9'")
             self.assertEqual(first, key())
-            lock = context / "conda-linux-64.lock"
+            envs = context / "envs"
+            source = next(envs.iterdir())
+            second = Path(tempfile.mkdtemp(prefix="test-", dir=envs))
+            shutil.copytree(source, second, dirs_exist_ok=True)
+            with_two = key()
+            self.assertNotEqual(first, with_two)
+            lock = second / "conda-linux-64.lock"
             lock.write_bytes(lock.read_bytes() + b"# change\n")
-            self.assertNotEqual(first, key())
+            self.assertNotEqual(with_two, key())
             valid = lock.read_bytes()
             lock.write_bytes(valid.replace(b".conda#", b".conda#BAD", 1))
             with self.assertRaisesRegex(ValueError, "SHA-256"):
+                key()
+            lock.unlink()
+            with self.assertRaisesRegex(ValueError, "conda-linux-64.lock"):
                 key()
             lock.write_bytes(valid)
             definition = context / "Apptainer.def"
             definition.write_text(definition.read_text() + "\n%files\n  ../pyproject.toml /opt/out\n")
             with self.assertRaisesRegex(ValueError, "Unfingerprinted"):
                 key()
+
+    def test_second_environment_must_match_its_own_installed_packages(self):
+        context = self.work / "context"
+        context.mkdir()
+        (context / "Apptainer.def").write_bytes(b"fixture")
+        for name, version in (("current", "2"), ("legacy", "1")):
+            env = context / "envs" / name
+            env.mkdir(parents=True)
+            (env / "environment.yml").write_text(f"name: {name}\n")
+            (env / "conda-linux-64.lock").write_text(
+                f"@EXPLICIT\nhttps://conda.anaconda.org/conda-forge/linux-64/tool-{version}.conda#{version * 64}\n"
+            )
+
+        def output(command):
+            if command[1] == "inspect":
+                return b"fixture"
+            if "cat" in command:
+                return (context / command[-1].replace("/opt/gwflow-envs/", "envs/")).read_bytes()
+            # Both prefixes contain version 2, despite the separate embedded locks.
+            return json.dumps({"fn": "tool-2.conda", "sha256": "2" * 64}).encode() + b"\0"
+
+        with (patch.object(runtime_image, "CONTEXT", context),
+              patch.object(subprocess, "check_output", side_effect=output),
+              patch.object(subprocess, "run"),
+              self.assertRaisesRegex(ValueError, "legacy")):
+            runtime_image.test_image(self.work / "runtime.sif")
 
     def test_only_confirmed_missing_manifest_permits_a_build(self):
         for status, code in [(404, "MANIFEST_UNKNOWN"), (404, "NAME_UNKNOWN"), (404, "DENIED"),

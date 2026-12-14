@@ -1,19 +1,18 @@
 Bootstrap: docker
 From: mambaorg/micromamba@sha256:07f1a5db3a545a0b1b0b1c8835ba654b67a8479ec77513f2a236f45e6687629b
 
-# Run apptainer build from images/runtime so the lockfile resolves.
+# Build from images/runtime. Each directory name selects one prefix.
 %files
-    conda-linux-64.lock /opt/runtime.lock
+    envs /opt/gwflow-envs
 
 %post
     set -eu
     export MAMBA_ROOT_PREFIX=/opt/conda
-    micromamba create --yes --name runtime --file /opt/runtime.lock
+    for env in /opt/gwflow-envs/*; do
+        micromamba create --yes --prefix "/opt/conda/envs/${env##*/}" --file "$env/conda-linux-64.lock"
+    done
     micromamba clean --all --yes
-
-%environment
-    export PATH="/opt/conda/envs/runtime/bin:${PATH}"
 
 %test
     set -e
-    python -Ic 'import sys; assert sys.prefix == "/opt/conda/envs/runtime", sys.prefix'
+    /opt/conda/envs/runtime/bin/python -Ic 'import sys; assert sys.prefix == "/opt/conda/envs/runtime", sys.prefix'

@@ -29,17 +29,36 @@ def checksum(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def environment_locks():
+    """Collect the lock and expected package hashes for each prefix."""
+    locks = {}
+    for env in sorted((CONTEXT / "envs").iterdir()):
+        if not env.is_dir() or not re.fullmatch(r"[a-z][a-z0-9_-]*", env.name):
+            raise ValueError(f"Invalid environment directory: {env}")
+        lock = env / "conda-linux-64.lock"
+        if not (env / "environment.yml").is_file() or not lock.is_file():
+            raise ValueError(f"{env.name} requires environment.yml and {lock.name}")
+        lines = lock.read_text().splitlines()
+        entries = [line for line in lines if line and not line.startswith("#")]
+        package = r"https://conda[.]anaconda[.]org/[a-z0-9_-]+/(linux-64|noarch)/[^/#?]+#" + SHA
+        if (len(entries) < 2 or entries[0] != "@EXPLICIT"
+                or any(not re.fullmatch(package, line) for line in entries[1:])):
+            raise ValueError(f"{env.name}: expected an explicit Linux lock with SHA-256 on every package")
+        hashes = {}
+        for url in entries[1:]:
+            filename, digest = url.rsplit("/", 1)[1].split("#")
+            hashes[filename] = digest
+        locks[env.name] = lock, hashes
+    if not locks:
+        raise ValueError("At least one runtime environment is required")
+    return locks
+
+
 def image_inputs(tooling):
     definition = (CONTEXT / "Apptainer.def").read_text()
     bases = re.findall(r"^From:\s*(\S+)$", definition, re.M | re.I)
     if not bases or any(not re.fullmatch(r".+@sha256:" + SHA, base) for base in bases):
         raise ValueError("Each image base must include a SHA-256 digest")
-    lock = (CONTEXT / "conda-linux-64.lock").read_text().splitlines()
-    entries = [line for line in lock if line and not line.startswith("#")]
-    if (len(entries) < 2 or entries[0] != "@EXPLICIT"
-            or any(not re.fullmatch(r"https://conda[.]anaconda[.]org/[a-z0-9_-]+/(linux-64|noarch)/[^/#?]+#" + SHA, line)
-                   for line in entries[1:])):
-        raise ValueError("Expected an explicit Linux lock with SHA-256 on every package")
     files = {}
     for path in sorted(CONTEXT.rglob("*")):
         if path.is_symlink():
@@ -48,14 +67,16 @@ def image_inputs(tooling):
             files[path.relative_to(CONTEXT).as_posix()] = {
                 "sha256": checksum(path), "mode": path.stat().st_mode & 0o777,
             }
+    environment_locks()
     # The build runs inside this directory. Refuse external or ambiguous sources.
+    allowed_sources = {"envs", *files}
     section = ""
     for line in definition.splitlines():
         if line.startswith("%"):
             section = line.strip()
         elif section.startswith("%files"):
             fields = shlex.split(line, comments=True)
-            if fields and (section != "%files" or fields[0] not in files):
+            if fields and (section != "%files" or fields[0] not in allowed_sources):
                 raise ValueError(f"Unfingerprinted %files source: {line}")
     return {"platform": "linux/amd64", "base": bases, "files": files,
             "arguments": BUILD_OPTIONS, "tools": tooling}
@@ -137,21 +158,22 @@ def test_image(path):
         raise ValueError("SIF contains a different image definition")
     subprocess.run(["apptainer", "test", "--cleanenv", str(path)], check=True)
     command = ["apptainer", "exec", "--cleanenv", str(path)]
-    lock = subprocess.check_output([*command, "cat", "/opt/runtime.lock"])
-    if lock != (CONTEXT / "conda-linux-64.lock").read_bytes():
-        raise ValueError("SIF contains a different environment lock")
-    records = subprocess.check_output([*command, "python", "-Ic", """
-import json, sys
-from pathlib import Path
-records = [json.loads(p.read_bytes()) for p in (Path(sys.prefix) / "conda-meta").glob("*.json")]
-print(json.dumps({row["fn"]: row.get("sha256") for row in records}))
-"""], text=True)
-    installed = json.loads(records)
-    for line in lock.decode().splitlines():
-        if line.startswith("https://"):
-            url, expected = line.rsplit("#", 1)
-            if installed.get(url.rsplit("/", 1)[1]) != expected:
-                raise ValueError(f"SIF package differs from the explicit lock: {url}")
+    for name, (lock, expected) in environment_locks().items():
+        embedded = subprocess.check_output([*command, "cat", f"/opt/gwflow-envs/{name}/{lock.name}"])
+        if embedded != lock.read_bytes():
+            raise ValueError(f"{name}: SIF contains a different environment lock")
+        # Read NUL-separated Conda records on the host. Tools-only prefixes need no Python.
+        records = subprocess.check_output([
+            *command, "sh", "-ec",
+            r"""for file in "$1"/conda-meta/*.json; do cat "$file"; printf '\000'; done""",
+            "sh", f"/opt/conda/envs/{name}",
+        ])
+        packages = (json.loads(row) for row in records.split(b"\0") if row)
+        installed = {pkg["fn"]: pkg.get("sha256") for pkg in packages}
+        if installed != expected:
+            changed = sorted(key for key in installed.keys() | expected.keys()
+                             if installed.get(key) != expected.get(key))
+            raise ValueError(f"{name}: installed packages differ from the explicit lock: {changed}")
 
 
 def verify(directory):

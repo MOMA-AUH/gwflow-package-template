@@ -19,8 +19,7 @@ class PackageContract(unittest.TestCase):
         for path in (
             "README.md", "LICENSE", "environment.yml", "conda-recipe/meta.yaml",
             "docs/releasing.md", "example/workflow.py", "tests/integration/run_local.py",
-            "images/runtime/Apptainer.def", "images/runtime/environment.yml",
-            "images/runtime/conda-linux-64.lock", ".github/dependabot.yml",
+            "images/runtime/Apptainer.def", ".github/dependabot.yml",
             *(f"src/{module}/{part}.py" for part in ("__init__", "inputs", "parameters", "resources")),
         ):
             with self.subTest(path=path):
