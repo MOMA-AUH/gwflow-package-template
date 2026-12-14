@@ -6,17 +6,17 @@ GitHub settings and required check across packages.
 ## Create a local package
 
 Clone this repository and run the generator with Python 3.11 or newer.
-Use your own package name in place of `gwflow-read-qc`.
+Use your own package name in place of `gwflow-example`.
 
 ```bash
 gh repo clone MOMA-AUH/gwflow-package-template
 cd gwflow-package-template
-python3 new.py gwflow-read-qc --parent ..
+python3 new.py gwflow-example --parent ..
 ```
 
-This creates `../gwflow-read-qc/` and refuses to overwrite an existing
+This creates `../gwflow-example/` and refuses to overwrite an existing
 directory. The distribution, Conda package, GitHub repository, and GHCR image
-share the same name. The Python import becomes `gwflow_read_qc`.
+share the same name. The Python import becomes `gwflow_example`.
 The command makes no network requests and creates no Git history.
 
 [template/](template/) is itself a runnable package. Its text example has
@@ -43,7 +43,7 @@ GitHub CLI with repository administration access. The following example
 For a private project, review the public image and release assumptions first.
 
 ```bash
-name=gwflow-read-qc
+name=gwflow-example
 git -C "../$name" init -b master
 git -C "../$name" add .
 git -C "../$name" commit -m "Start $name from the gwflow package template"
@@ -77,9 +77,8 @@ calls. If interrupted, inspect the audit again before retrying.
 | [Actions](policy/workflow.json) | Read-only token by default. Workflows cannot approve PRs. Pin external actions by commit and let Dependabot propose updates. |
 | [Release environment](policy/environment.json) | Restrict `anaconda-release` to [version tags](policy/deployment.json). Store the upload token as an environment secret. |
 
-**Review policy.** The alignment repo requires a PR with zero mandatory
-approvals. This allows a solo maintainer to merge after CI. Keep that
-default while working solo. For two or more active reviewers, set
+**Review policy.** The default policy requires a PR and zero approvals.
+A solo maintainer can merge once CI passes. To require an independent review, set
 `required_approving_review_count` to 1 and enable
 `dismiss_stale_reviews_on_push` and `required_review_thread_resolution`
 in the branch policy. The audit accepts stronger review requirements.
@@ -93,20 +92,26 @@ and verify public image visibility as described in the
 team memberships, package visibility, and reviewer assignments alone.
 Never tag the unmodified sample as a production release.
 
-## Keep existing packages aligned
+## Apply the policy to existing packages
 
-Run `python3 github.py gwflow-dna-read-alignment` for a read-only comparison.
+For a read-only audit, replace `gwflow-example` with your repository name.
+
+```bash
+python3 github.py gwflow-example
+```
+
 The audit checks repository-owned policy and the CI job key. It does not
 evaluate inherited organization rules or prove that a workflow ran.
 It adds missing rulesets on apply, preserves unrelated rules, and stops on
 same-name conflicts or conflicting environment restrictions. Review existing
 rules before applying, since extra required checks continue to apply.
 
-For the alignment repo, keep `mapping-ci` while adding `gwflow-ci` with
-the same prerequisites. Update the release guard and docs in that PR.
-When both checks pass, require the new check, retire the old requirement,
-then remove the old job in a second PR. Review the current write-default
-Actions token and PR approval permission as part of the migration.
+If the repository already requires a different CI check, keep it running
+while you add `gwflow-ci` with the same prerequisites. Update the release
+guard and documentation in that PR. Once both checks pass, require
+`gwflow-ci` before retiring the old requirement. Remove the old job in a
+follow-up PR. Review the default Actions token permissions and whether
+workflows can approve PRs.
 
 For a growing group of packages, use an
 [organization ruleset](https://docs.github.com/en/organizations/managing-organization-settings/creating-rulesets-for-repositories-in-your-organization)
@@ -119,8 +124,8 @@ repository rules. Continue checking merge settings per repository.
 [GitHub templates](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
 copy files. This generator also renames packages. Neither propagates future
 edits to existing repositories. Version this starter and roll out changes
-via PRs. Once a second real package confirms the common steps, extract those
-steps into versioned reusable workflows and pin callers by commit. Keep
+via PRs. When several packages share the same steps, extract them into
+versioned reusable workflows and pin callers by commit. Keep
 the fixtures, image definitions, and public API in each package.
 
 ## Test this starter
