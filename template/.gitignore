@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.DS_Store
+*.sif
+example/.gwf/
+example/.gwflow/
+example/work/
+example/results/

@@ -1,0 +1,28 @@
+name: Test the package template
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  gwflow-ci:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - run: python3 new.py gwflow-smoke-test --parent "$RUNNER_TEMP"
+      - uses: ./template/.github/actions/native-tools
+        with:
+          conda: 'true'
+      - name: Run the generated package through the installed fixture
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gwflow-smoke-test"
+          python scripts/runtime_image.py ci "$RUNNER_TEMP/image"
+          bash scripts/build-package.sh "$RUNNER_TEMP/package"
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
+            "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test" 1.1.0
