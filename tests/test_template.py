@@ -98,7 +98,7 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(self.writes)
 
     def test_missing_check_blocks_all_writes(self):
-        self.remote["contents/.github/workflows/ci.yml"]["content"] = base64.b64encode(b"  mapping-ci:")
+        self.remote["contents/.github/workflows/ci.yml"]["content"] = base64.b64encode(b"  other-ci:")
         self.assertEqual(self.audit(True), 2)
         self.assertFalse(self.writes)
 
