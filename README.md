@@ -39,16 +39,16 @@ changing the Task. See the [package README](template/README.md) for commands.
 | `pyproject.toml`, noarch recipe, and release guide | Write the description, supported versions, README, and release notes. Check the license. |
 | `gwflow-ci` and protected tags | Keep the job name stable even when internal jobs change. Retain the source manifest as `{}`. |
 
-This first version assumes one private Apptainer image, Linux x86-64, Python
+This first version assumes one public Apptainer image, Linux x86-64, Python
 3.12, gwflow 1.1.0 through the latest stable 1.x, and the MOMA-AUH Conda
-channel. Multi-image or private source deployments need a separate release design.
+channel. Multi-image or private deployments need a separate release design.
 
 ## Bootstrap GitHub
 
 When ready to publish the starter, inspect the files and use an authenticated
 GitHub CLI with repository administration access. The following example
 **creates a public repository**. Run it from this template directory.
-For a private project, review the public Conda release settings first.
+For a private project, review the public image and release assumptions first.
 
 ```bash
 name=gwflow-example
@@ -95,7 +95,7 @@ in the branch policy. The audit accepts stronger review requirements.
 with a separate tag ruleset for release maintainers, or require an independent
 reviewer on the deployment environment. Tag immutability alone does not
 authorize the creator. Configure the environment secret, grant GHCR access,
-and verify private image access as described in the
+and verify public image visibility as described in the
 [release guide](template/docs/releasing.md). The bootstrap leaves secrets,
 team memberships, package visibility, and reviewer assignments alone.
 Never tag the unmodified sample as a production release.

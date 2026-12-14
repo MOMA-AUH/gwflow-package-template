@@ -8,12 +8,7 @@ the line ending. Zero includes blank lines. The Task retains `count.txt` as
 ## Install for a workflow
 
 Use the exact Conda command from a published release. The package supplies
-a digest-pinned private GHCR image. Request read access to the private GHCR image. On the submission host, run
-`apptainer registry login --username YOUR_GITHUB_LOGIN docker://ghcr.io`.
-Enter a classic GitHub token with `read:packages` at the password prompt.
-Apptainer saves credentials locally in plain text. Protect the credentials file.
-
-Set `GWFLOW_IMAGE_CACHE` to an absolute
+a digest-pinned public GHCR image. Set `GWFLOW_IMAGE_CACHE` to an absolute
 directory shared by the submission host and workers. A staged SIF passed
 as `image=` takes precedence. Development builds require that path.
 

@@ -11,7 +11,7 @@ and changes to existing repositories require separate instructions.
   `gh auth status` and confirm it can create and administer MOMA-AUH
   repositories. Never print tokens, copy credentials, or install an App.
 - Resolve the repository name and visibility from the request. Ask if either
-  is unclear. This template targets public source repositories, private GHCR
+  is unclear. This template targets public source repositories, public GHCR
   images, and public MOMA-AUH Conda packages. For private source, review the
   publication policy with the user before enabling any public release.
 - Start from a clean checkout of the template's default branch. Record the
@@ -19,7 +19,7 @@ and changes to existing repositories require separate instructions.
   Work in a new sibling directory. Never use the template's own Git history
   or push the generator, tests for the generator, or policy files as the package.
 - Set `name` to the requested short name, for example `gwflow-example`.
-  Reserve `gwflow-package-template` and `gwflow-package-creator`. Stop on a
+  Reserve `gwflow-package-template`. Stop on a
   local or remote collision. Never adopt or overwrite an existing repository.
 
 ## Bootstrap
@@ -62,5 +62,6 @@ repository. Never force-push, disable a guard, or delete a repository to retry.
   deletion, linear protected history, required CI, immutable version tags,
   read-only default Actions permissions, and tag-restricted releases.
 - Follow the generated README and docs/releasing.md for customization and
-  release checks. Keep actions pinned to full commit SHAs. Never publish the
-  starter, make an image public, or set release secrets as part of bootstrap.
+  release checks. Require public GHCR visibility and a verified anonymous
+  digest pull before publishing to Anaconda. Keep actions pinned to full commit
+  SHAs. Do not tag, publish, or set release secrets during bootstrap.
