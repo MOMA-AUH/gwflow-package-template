@@ -53,7 +53,8 @@ def count_lines(
         "with open('input.txt', encoding='utf-8') as lines:\n"
         "    print(sum(len(line.rstrip('\\n')) >= minimum for line in lines))"
     )
-    python = "/opt/conda/envs/runtime/bin/python"
-    target << shlex.join([python, "-Ic", program, str(parameters.minimum_length)]) + " > count.txt"
+    command = ["micromamba", "run", "-p", "/opt/conda/envs/runtime",
+               "python", "-Ic", program, str(parameters.minimum_length)]
+    target << shlex.join(command) + " > count.txt"
     task.retain("count", source=target.output("count.txt"), path="count.txt")
     return task

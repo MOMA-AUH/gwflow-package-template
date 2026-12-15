@@ -26,8 +26,8 @@ jobs:
           cd "$RUNNER_TEMP/gwflow-smoke-test"
           python scripts/runtime_image.py ci "$RUNNER_TEMP/image"
           image="$RUNNER_TEMP/image/runtime.sif"
-          apptainer exec --cleanenv "$image" /opt/conda/envs/runtime/bin/openssl version | grep '^OpenSSL 3[.]6[.]'
-          apptainer exec --cleanenv "$image" /opt/conda/envs/tls/bin/openssl version | grep '^OpenSSL 3[.]5[.]'
+          apptainer exec --cleanenv "$image" micromamba run -p /opt/conda/envs/runtime openssl version | grep '^OpenSSL 3[.]6[.]'
+          apptainer exec --cleanenv "$image" micromamba run -p /opt/conda/envs/tls openssl version | grep '^OpenSSL 3[.]5[.]'
           bash scripts/build-package.sh "$RUNNER_TEMP/package"
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
             "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test" 1.1.0

@@ -33,8 +33,9 @@ class CountTests(unittest.TestCase):
             Path(work, "input.txt").write_text("a\r\n\r\ncafé", encoding="utf-8")
             for minimum, expected in ((0, 3), (1, 2), (2, 1), (5, 0)):
                 spec = build(minimum).targets["count"].spec
-                interpreter, args = spec.split(" ", 1)
-                self.assertEqual(interpreter, "/opt/conda/envs/runtime/bin/python")
+                launch = "micromamba run -p /opt/conda/envs/runtime python "
+                self.assertTrue(spec.startswith(launch), spec)
+                args = spec.removeprefix(launch)
                 # Exercise the same arguments outside Apptainer for the offline test.
                 subprocess.run(["bash", "-ec", f"{shlex.quote(sys.executable)} {args}"], cwd=work, check=True)
                 self.assertEqual(Path(work, "count.txt").read_text(), f"{expected}\n")

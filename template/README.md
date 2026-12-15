@@ -75,16 +75,27 @@ Review and commit both files. The build copies the entire `envs/` directory
 into the public image and installs from the locks. Keep credentials, private
 channels, and unrelated files out of this directory.
 
-Select the executable in each target's tracked command. For example, with
+Use `micromamba run -p` in each target's tracked command. This activates the
+chosen environment for the command and its child processes, including any
+package activation scripts. The image sets no global default. For example, with
 `input.json` staged and `output.json` declared as an output, use
 
 ```python
-target << "/opt/conda/envs/json/bin/jq -S . input.json > output.json"
+target << "micromamba run -p /opt/conda/envs/json jq -S . input.json > output.json"
 ```
 
-For tools that invoke other programs by name, prepend the same environment's
-`bin` directory to `PATH` in that target. The image sets no global default.
-Add a probe such as `/opt/conda/envs/json/bin/jq --version` to `%test` in
+For a pipeline, run the whole shell under one activation so every stage
+uses the same environment. Enable `pipefail` to propagate failures.
+
+```python
+import shlex
+
+pipeline = "jq -c '.[]' input.json | jq -s . > output.json"
+target << shlex.join(["micromamba", "run", "-p", "/opt/conda/envs/json",
+                      "bash", "-euo", "pipefail", "-c", pipeline])
+```
+
+Add a probe such as `micromamba run -p /opt/conda/envs/json jq --version` to `%test` in
 [Apptainer.def](images/runtime/Apptainer.def). Update the sample probe and
 Task if you rename or remove `runtime`.
 
