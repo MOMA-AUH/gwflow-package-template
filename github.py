@@ -78,6 +78,12 @@ def plan(repo):
         if diff:
             changes.append((method, path, policy(name) if method == "PUT" else diff))
 
+    # GitHub replaces the full topic list on PUT. Keep package-specific topics.
+    topics = api(repo, "topics")["names"]
+    missing = [name for name in policy("topics")["names"] if name not in topics]
+    if missing:
+        changes.append(("PUT", "topics", {"names": topics + missing}))
+
     summaries = api(repo, "rulesets?includes_parents=false&per_page=100")
     if len(summaries) >= 100:
         conflicts.append("Review repository rulesets manually. The list may be incomplete.")

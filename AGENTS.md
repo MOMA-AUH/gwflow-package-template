@@ -56,7 +56,8 @@ repository. Never force-push, disable a guard, or delete a repository to retry.
 
 ## Verify and hand off
 
-- Watch the push run for the initial commit and check that `gwflow-ci` actually
+- Confirm the policy audit passes, including the `gwflow` repository topic.
+  Watch the push run for the initial commit and check that `gwflow-ci` actually
   passed. Report the repository URL, template commit, policy result, and CI link.
 - Use PRs for all subsequent work. Keep squash-only merges, automatic branch
   deletion, linear protected history, required CI, immutable version tags,
