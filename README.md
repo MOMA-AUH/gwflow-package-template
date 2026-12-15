@@ -9,7 +9,9 @@ Ask an assistant with access to your authenticated GitHub CLI to
 “Create a public MOMA-AUH/gwflow-example repository from
 MOMA-AUH/gwflow-package-template. Follow its [AGENTS.md](AGENTS.md),
 apply the repository policy, and verify CI.” Replace the example name
-with your package name. Release credentials are configured separately.
+with your package name. The policy automatically adds the `gwflow` GitHub
+topic so you can find packages by searching for `org:MOMA-AUH topic:gwflow`.
+Release credentials are configured separately.
 
 ## Create a local package
 
@@ -84,6 +86,7 @@ calls. If interrupted, inspect the audit again before retrying.
 | Scope | Policy |
 | --- | --- |
 | [Repository](policy/repository.json) | Squash only, auto-merge off, and delete merged head branches. |
+| [Topics](policy/topics.json) | Add `gwflow` and preserve existing repository topics. |
 | [Default branch](policy/branch.json) | PR required, linear history, up-to-date GitHub Actions `gwflow-ci`, no force pushes, deletion, or bypass actors. |
 | [Tags](policy/tag.json) | Block updates and deletion of `v*` tags. Tag creation is a separate permission. |
 | [Actions](policy/workflow.json) | Read-only token by default. Workflows cannot approve PRs. Pin external actions by commit and let Dependabot propose updates. |

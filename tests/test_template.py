@@ -58,6 +58,7 @@ class PolicyTests(unittest.TestCase):
         self.writes = []
         self.remote = {
             "": {"default_branch": "master", **github.policy("repository")},
+            "topics": {"names": []},
             "actions/permissions": {"enabled": True},
             "actions/permissions/workflow": github.policy("workflow"),
             "rulesets?includes_parents=false&per_page=100": [],
@@ -96,7 +97,21 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(self.audit(), 1)
         self.assertFalse(self.writes)
         self.assertEqual(self.audit(True), 0)
-        self.assertEqual(len(self.writes), 6)
+        self.assertEqual(self.remote["topics"]["names"], ["gwflow"])
+        self.assertEqual(len(self.writes), 7)
+        self.writes.clear()
+        self.assertEqual(self.audit(True), 0)
+        self.assertFalse(self.writes)
+
+    def test_missing_topic_is_reported_and_package_topics_are_preserved(self):
+        self.assertEqual(self.audit(True), 0)
+        self.writes.clear()
+        self.remote["topics"]["names"] = ["bioinformatics"]
+        self.assertEqual(self.audit(), 1)
+        self.assertFalse(self.writes)
+        self.assertEqual(self.audit(True), 0)
+        self.assertEqual(self.writes, [("PUT", "topics")])
+        self.assertCountEqual(self.remote["topics"]["names"], ["bioinformatics", "gwflow"])
         self.writes.clear()
         self.assertEqual(self.audit(True), 0)
         self.assertFalse(self.writes)
