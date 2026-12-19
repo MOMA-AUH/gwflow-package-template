@@ -3,6 +3,8 @@ import base64
 import io
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -40,6 +42,18 @@ class RenderTests(unittest.TestCase):
                 if path.suffix == ".py":
                     compile(text, str(path), "exec")
             self.assertIn("moma-auh/gwflow-qc-2", (dest / "scripts/runtime_image.py").read_text())
+
+    def test_generated_package_qualifies_public_hits_and_first_builds(self):
+        with tempfile.TemporaryDirectory() as parent:
+            dest = new.render("gwflow-new-package", Path(parent))
+            ci = (dest / ".github/workflows/ci.yml").read_text()
+            self.assertIn('runtime_image.py ci "$RUNNER_TEMP/image"', ci)
+            self.assertNotIn("packages:", ci)
+            self.assertNotIn("secrets.", ci)
+            self.assertNotIn("runtime_image.py publish", ci)
+            # Run the rendered tests in isolation, without importing the sample's scripts.
+            subprocess.run([sys.executable, "-m", "unittest", "-v", "test_runtime_image"],
+                           cwd=dest / "tests/unit", check=True)
 
     def test_required_check_and_actions_are_consistent(self):
         ci = (new.TEMPLATE / ".github/workflows/ci.yml").read_text()

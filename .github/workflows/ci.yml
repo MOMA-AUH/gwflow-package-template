@@ -19,12 +19,17 @@ jobs:
           conda: 'true'
       - name: Add a Python-free environment with a conflicting OpenSSL version
         run: cp -R tests/fixtures/tls "$RUNNER_TEMP/gwflow-smoke-test/images/runtime/envs/"
-      - name: Run the generated package through the installed fixture
+      - name: Resolve and verify the generated package's SIF anonymously
         shell: bash -el {0}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/gwflow-smoke-test"
           python scripts/runtime_image.py ci "$RUNNER_TEMP/image"
+      - name: Run the generated package through the installed fixture
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gwflow-smoke-test"
           image="$RUNNER_TEMP/image/runtime.sif"
           apptainer exec --cleanenv "$image" micromamba run -p /opt/conda/envs/runtime openssl version | grep '^OpenSSL 3[.]6[.]'
           apptainer exec --cleanenv "$image" micromamba run -p /opt/conda/envs/tls openssl version | grep '^OpenSSL 3[.]5[.]'
