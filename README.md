@@ -149,6 +149,13 @@ the fixtures, image definitions, and public API in each package.
 python3 -m unittest discover -s tests -v
 ```
 
-The generator and policy tests run offline. The [Linux workflow](.github/workflows/ci.yml)
-renders a second package name, builds the SIF and Conda artifact, and runs
-the installed tests. It has no publication jobs.
+The offline tests render a new package and exercise its GHCR lookup, digest
+pull, first build, and failure handling with simulated registry and Apptainer
+responses. The [Linux workflow](.github/workflows/ci.yml) adds a second locked
+environment to a smoke package, runs the generated CI image command, checks
+both OpenSSL versions, builds the Conda artifact, and runs the installed tests.
+
+Generated packages [reuse public SIFs by fingerprint](template/docs/releasing.md#qualify-the-source).
+A confirmed missing image triggers a local build, including before the first
+release. Both paths run full qualification. Only a package release can publish
+an image. The template workflow has no publication jobs.
