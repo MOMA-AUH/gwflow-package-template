@@ -27,7 +27,9 @@ test:
     - gwflow_line_count
   commands:
     - python -c "from gwflow_line_count import TextInput, CountParameters, count_lines"
+    # BEGIN IMAGE
     - python -c "import json; from importlib.resources import files; json.loads(files('gwflow_line_count').joinpath('image-manifest.json').read_text())"
+    # END IMAGE
 
 about:
   summary: {{ project["description"] }}

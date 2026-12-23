@@ -1,9 +1,11 @@
-"""Offline regression tests for fingerprints, conflict handling and build inputs."""
+"""Offline regression tests for release conflicts and build inputs."""
 
 import io
 import json
 import os
+# BEGIN IMAGE
 import shutil
+# END IMAGE
 import subprocess
 import sys
 import tempfile
@@ -11,11 +13,16 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
+# BEGIN IMAGE
 from urllib.error import HTTPError, URLError
+# END IMAGE
+# NO IMAGE from urllib.error import URLError
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+# BEGIN IMAGE
 import runtime_image
+# END IMAGE
 import release
 
 
@@ -89,8 +96,11 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.work = Path(temp.name)
         env = patch.dict(os.environ, {
+            # BEGIN IMAGE
             "IMAGE_REF": runtime_image.REGISTRY + "@sha256:" + "1" * 64, "SIF_SHA": "2" * 64,
-            "FINGERPRINT": "3" * 64, "GITHUB_SHA": "4" * 40, "GITHUB_REF_NAME": "v" + release.project_version(),
+            "FINGERPRINT": "3" * 64,
+            # END IMAGE
+            "GITHUB_SHA": "4" * 40, "GITHUB_REF_NAME": "v" + release.project_version(),
             "GITHUB_ACTOR": "runner", "GH_TOKEN": "fixture",
         })
         env.start()
@@ -160,10 +170,10 @@ class ReleaseTests(unittest.TestCase):
                 release.reuse_pr_ci()
         self.assertEqual(output.read_text(), "")
 
-    def test_build_uses_working_tree_and_injects_only_the_copy(self):
+    def test_build_uses_working_tree(self):
         fake = self.work / "conda"
         fake.write_text("""#!/usr/bin/env python3
-import json, os, sys
+import os, sys
 from pathlib import Path
 args = sys.argv[1:]
 assert args[0] == "build" and "--no-anaconda-upload" in args
@@ -171,9 +181,12 @@ assert "pkg_format: 2" in Path(os.environ["CONDARC"]).read_text()
 directory = Path(args[args.index("--output-folder") + 1], "noarch")
 source = Path(args[-1]).parent
 assert list(source.glob("src/gwflow_line_count/*.py"))
+# BEGIN IMAGE
+import json
 manifest = source / "src/gwflow_line_count/image-manifest.json"
 assert json.loads(manifest.read_text()) == {"runtime": {
     "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]}}
+# END IMAGE
 directory.mkdir(parents=True)
 (directory / "test.conda").write_bytes(b"synthetic build")
 """)
@@ -181,8 +194,11 @@ directory.mkdir(parents=True)
         env = dict(os.environ, PATH=f"{self.work}:{os.environ['PATH']}")
         subprocess.run(["bash", ROOT / "scripts/build-package.sh", self.work / "out"], check=True, env=env)
         self.assertEqual((self.work / "out/test.conda").read_bytes(), b"synthetic build")
+        # BEGIN IMAGE
         self.assertEqual(json.loads((ROOT / "src/gwflow_line_count/image-manifest.json").read_text()), {})
+        # END IMAGE
 
+    # BEGIN IMAGE
     def test_fingerprint_covers_image_files_tools_and_arguments(self):
         context = self.work / "context"
         shutil.copytree(runtime_image.CONTEXT, context)
@@ -286,12 +302,18 @@ directory.mkdir(parents=True)
             pull.assert_called_once_with(ref, unittest.mock.ANY, saved["sif_sha256"], anonymous=True, size=10)
             self.assertIn(f"image_ref={ref}", output.read_text().splitlines())
 
-    def test_saved_package_is_bound_to_commit_image_and_tested_bytes(self):
+    # END IMAGE
+    def test_saved_package_is_bound_to_commit_and_tested_bytes(self):
         path = self.work / f"{release.PACKAGE}-{release.project_version()}-py_0.conda"
         path.write_bytes(b"synthetic")
         expected = release.metadata(self.work, save=True)
         self.assertEqual(expected, release.metadata(self.work))
+        # BEGIN IMAGE
         with patch.dict(os.environ, {"SIF_SHA": "5" * 64}):
+            with self.assertRaisesRegex(ValueError, "differ"):
+                release.metadata(self.work)
+        # END IMAGE
+        with patch.dict(os.environ, {"GITHUB_SHA": "5" * 40}):
             with self.assertRaisesRegex(ValueError, "differ"):
                 release.metadata(self.work)
         path.write_bytes(b"changed")
@@ -313,7 +335,11 @@ directory.mkdir(parents=True)
             self.assertIn(f"{release.PACKAGE}={version}=py_0", visible)
             self.assertIn(f"gwflow=={release.MIN_GWFLOW}", visible)
             self.assertIn(f"/tree/v{version}/example", visible)
-            for key in ("filename", "conda_sha256", "source", "image_ref", "sif_sha256", "fingerprint"):
+            keys = ["filename", "conda_sha256", "source"]
+            # BEGIN IMAGE
+            keys.extend(["image_ref", "sif_sha256", "fingerprint"])
+            # END IMAGE
+            for key in keys:
                 self.assertIn(data[key], details)
             for run in ("11", "22"):
                 self.assertIn(f"/actions/runs/{run}", details)

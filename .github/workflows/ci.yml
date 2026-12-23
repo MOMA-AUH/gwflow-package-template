@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  gwflow-ci:
+  with-image:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -36,3 +36,30 @@ jobs:
           bash scripts/build-package.sh "$RUNNER_TEMP/package"
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
             "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test" 1.1.0
+
+  no-image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 new.py gwflow-host-test --no-image --parent "$RUNNER_TEMP"
+      - uses: ./no-image/.github/actions/native-tools
+      - name: Build and test the installed package on the host
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gwflow-host-test"
+          bash scripts/build-package.sh "$RUNNER_TEMP/package"
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/test" 1.1.0
+
+  gwflow-ci:
+    needs: [with-image, no-image]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require both installed packages to pass
+        env:
+          WITH_IMAGE: ${{ needs.with-image.result }}
+          NO_IMAGE: ${{ needs.no-image.result }}
+        run: test "$WITH_IMAGE" = success && test "$NO_IMAGE" = success

@@ -1,0 +1,14 @@
+name: Install Conda build tools
+description: Set up Python 3.12 and conda-build for Linux CI.
+runs:
+  using: composite
+  steps:
+    - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4
+      with:
+        miniforge-version: latest
+        channels: conda-forge
+        conda-remove-defaults: 'true'
+        activate-environment: validation-tools
+        python-version: '3.12'
+    - shell: bash -el {0}
+      run: conda install -y --override-channels -c conda-forge conda-build

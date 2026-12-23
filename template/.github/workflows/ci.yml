@@ -37,11 +37,13 @@ jobs:
         run: python3 scripts/release.py reuse-pr-ci
       - uses: ./.github/actions/native-tools
         if: steps.reuse.outputs.run_id == ''
+        # BEGIN IMAGE
         with:
           conda: 'true'
       - name: Reuse the matching public SIF or build on a confirmed miss, then verify
         if: steps.reuse.outputs.run_id == ''
         run: python3 scripts/runtime_image.py ci "$RUNNER_TEMP/image"
+        # END IMAGE
       - name: Build the noarch package from the checked-out files
         if: steps.reuse.outputs.run_id == ''
         shell: bash -el {0}
@@ -54,8 +56,10 @@ jobs:
           python scripts/release.py versions > "$RUNNER_TEMP/gwflow-versions"
           test -s "$RUNNER_TEMP/gwflow-versions"
           while read -r version; do
-            bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-              "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test-$version" "$version"
+            # BEGIN IMAGE
+            bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test-$version" "$version"
+            # END IMAGE
+            # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/test-$version" "$version"
           done < "$RUNNER_TEMP/gwflow-versions"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.reuse.outputs.run_id == ''

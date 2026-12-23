@@ -11,8 +11,9 @@ and changes to existing repositories require separate instructions.
   `gh auth status` and confirm it can create and administer MOMA-AUH
   repositories. Never print tokens, copy credentials, or install an App.
 - Resolve the repository name and visibility from the request. Ask if either
-  is unclear. This template targets public source repositories, public GHCR
-  images, and public MOMA-AUH Conda packages. For private source, review the
+  is unclear. Use `--no-image` when the package has no image of its own.
+  The default starter publishes a public GHCR image. Both variants target
+  public source and public MOMA-AUH Conda packages. For private source, review the
   publication policy with the user before enabling any public release.
 - Start from a clean checkout of the template's default branch. Record the
   commit with `git rev-parse HEAD`. Read README.md and the policy files.
@@ -26,6 +27,7 @@ and changes to existing repositories require separate instructions.
 
 Run these commands from the template root for a **public** package.
 Check each result before continuing. Use Python 3.11 or newer.
+For a package without its own image, add `--no-image` to the `new.py` command.
 
 ```bash
 python3 new.py "$name" --parent ..
@@ -35,7 +37,9 @@ git -C "../$name" diff --cached --check
 git -C "../$name" diff --cached --stat
 ```
 
-Inspect the staged files, generated names, workflows, and empty image manifest.
+Inspect staged files, generated names, and workflows. For image builds,
+check the empty source image manifest. For `--no-image`, verify the package
+omits the manifest, image build, and GHCR access.
 Exclude secrets and local outputs. Preserve the sample until the user specifies
 the package behavior. Verify the generated package has a `gwflow-ci` job.
 
@@ -63,6 +67,6 @@ repository. Never force-push, disable a guard, or delete a repository to retry.
   deletion, linear protected history, required CI, immutable version tags,
   read-only default Actions permissions, and tag-restricted releases.
 - Follow the generated README and docs/releasing.md for customization and
-  release checks. Require public GHCR visibility and a verified anonymous
+  release checks. For image builds, require public GHCR visibility and a verified anonymous
   digest pull before publishing to Anaconda. Keep actions pinned to full commit
   SHAs. Do not tag, publish, or set release secrets during bootstrap.

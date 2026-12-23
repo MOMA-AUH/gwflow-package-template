@@ -12,8 +12,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from runtime_image import REGISTRY, ROOT, SHA, checksum
+# BEGIN IMAGE
+from runtime_image import REGISTRY, SHA
+# END IMAGE
 
+ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "gwflow-line-count"
 ORG = "MOMA-AUH"
 MIN_GWFLOW = "1.1.0"
@@ -178,22 +181,28 @@ def metadata(directory, save=False):
     artifact, = directory.glob("*.conda")
     env = os.environ
     version = project_version()
-    ref = env["IMAGE_REF"]
-    sha = env["SIF_SHA"]
-    fingerprint = env["FINGERPRINT"]
     tag = env["GITHUB_REF_NAME"]
     source = env["GITHUB_SHA"]
     name = re.fullmatch(re.escape(f"{PACKAGE}-{version}-") + r"([A-Za-z0-9_.]+)\.conda", artifact.name)
-    if (not name or tag != "v" + version or not re.fullmatch(re.escape(REGISTRY) + "@sha256:" + SHA, ref)
-            or not re.fullmatch(SHA, sha) or not re.fullmatch(SHA, fingerprint)
-            or not re.fullmatch(r"[a-f0-9]{40}", source)):
+    if not name or tag != "v" + version or not re.fullmatch(r"[a-f0-9]{40}", source):
         raise ValueError("Invalid release inputs or Conda filename")
+    with artifact.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     identity = {"package": PACKAGE, "version": version, "build": name[1], "tag": tag, "source": source,
-                "filename": artifact.name, "conda_sha256": checksum(artifact), "image_ref": ref,
-                "fingerprint": fingerprint, "sif_sha256": sha}
+                "filename": artifact.name, "conda_sha256": digest}
+    line = f"{digest}  {artifact.name}\n"
+    # BEGIN IMAGE
+    ref = env["IMAGE_REF"]
+    sha = env["SIF_SHA"]
+    fingerprint = env["FINGERPRINT"]
+    if (not re.fullmatch(re.escape(REGISTRY) + "@sha256:" + SHA, ref)
+            or not re.fullmatch(SHA, sha) or not re.fullmatch(SHA, fingerprint)):
+        raise ValueError("Invalid release image identity")
+    identity.update(image_ref=ref, fingerprint=fingerprint, sif_sha256=sha)
+    line += f"{sha}  runtime.sif\n"
+    # END IMAGE
     path = directory / "release.json"
     sums = directory / "SHA256SUMS"
-    line = f"{identity['conda_sha256']}  {artifact.name}\n{sha}  runtime.sif\n"
     if save:
         with path.open("x") as stream:
             stream.write(json.dumps(identity, indent=2) + "\n")
@@ -247,11 +256,23 @@ def render_notes(data, repo, source_ci, release_run):
     tag = data["tag"]
     source = data["source"]
     url = f"https://github.com/{repo}"
+    platform = "x86-64 Linux"
+    example = f"Start with the [example workflow]({url}/tree/{tag}/example) to run a small example."
+    extra_rows = ""
+    # BEGIN IMAGE
+    platform += " with Apptainer"
+    example += (f" If your cluster’s frontend and workers don’t share the default image cache, "
+                f"[configure a shared cache]({url}/blob/{tag}/README.md#install-for-a-workflow).")
+    extra_rows = f"""
+| Registry image | `{data['image_ref']}` |
+| SIF SHA-256 | `{data['sif_sha256']}` |
+| Image build fingerprint | `{data['fingerprint']}` |"""
+    # END IMAGE
     return f"""{release_summary(tag)}
 
 ## Install
 
-On x86-64 Linux with Apptainer, create and activate the tested Conda environment.
+On {platform}, create and activate the tested Conda environment.
 
 ```bash
 conda create -n gwflow-line-count-{data['version']} --override-channels \\
@@ -260,7 +281,7 @@ conda create -n gwflow-line-count-{data['version']} --override-channels \\
 conda activate gwflow-line-count-{data['version']}
 ```
 
-Start with the [example workflow]({url}/tree/{tag}/example) to run a small example. If your cluster’s frontend and workers don’t share the default image cache, [configure a shared cache]({url}/blob/{tag}/README.md#install-for-a-workflow).
+{example}
 
 <details>
 <summary>Build details and verification</summary>
@@ -269,10 +290,7 @@ Start with the [example workflow]({url}/tree/{tag}/example) to run a small examp
 | --- | --- |
 | Source commit | [`{source[:7]}`]({url}/commit/{source}) |
 | Conda package | `{data['filename']}` |
-| Conda SHA-256 | `{data['conda_sha256']}` |
-| Registry image | `{data['image_ref']}` |
-| SIF SHA-256 | `{data['sif_sha256']}` |
-| Image build fingerprint | `{data['fingerprint']}` |
+| Conda SHA-256 | `{data['conda_sha256']}` |{extra_rows}
 
 [Source CI]({url}/actions/runs/{source_ci}) · [Release and channel installation tests]({url}/actions/runs/{release_run})
 

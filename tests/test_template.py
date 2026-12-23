@@ -17,6 +17,15 @@ import new
 
 
 class RenderTests(unittest.TestCase):
+    def test_variant_directives(self):
+        source = "common\n# BEGIN IMAGE\nimage\n# END IMAGE\n  # NO IMAGE host\n"
+        self.assertEqual(new.select_variant(source, False), "common\nimage\n")
+        self.assertEqual(new.select_variant(source, True), "common\n  host\n")
+        for invalid in ("# END IMAGE", "# BEGIN IMAGE", "# BEGIN IMAGE\n# BEGIN IMAGE",
+                        "# BEGIN IMAGE\n# NO IMAGE host\n# END IMAGE"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                new.select_variant(invalid, True)
+
     def test_names_and_existing_destination(self):
         for name in ("gwflow", "../other", "gwflow-", "gwflow-A", "gwflow--a", "gwflow-a/b"):
             with self.subTest(name=name), self.assertRaises(argparse.ArgumentTypeError):
@@ -37,11 +46,45 @@ class RenderTests(unittest.TestCase):
                 if not path.is_file():
                     continue
                 text = path.read_text()
+                self.assertNotRegex(text, r"(BEGIN|END|NO) IMAGE", path)
                 self.assertNotIn(new.SAMPLE, text, path)
                 self.assertNotIn("gwflow_line_count", text, path)
                 if path.suffix == ".py":
                     compile(text, str(path), "exec")
             self.assertIn("moma-auh/gwflow-qc-2", (dest / "scripts/runtime_image.py").read_text())
+
+    def test_no_image_cli(self):
+        with tempfile.TemporaryDirectory() as parent:
+            dest = Path(parent) / "gwflow-host-test"
+            subprocess.run([sys.executable, new.__file__, dest.name, "--no-image", "--parent", parent],
+                           check=True)
+            self.assertFalse((dest / "images").exists())
+            for path in dest.rglob("*"):
+                if not path.is_file():
+                    continue
+                text = path.read_text()
+                self.assertNotRegex(text, r"(BEGIN|END|NO) IMAGE", path)
+                self.assertNotRegex(str(path.relative_to(dest)), r"image|apptainer")
+                self.assertNotRegex(text, r"(?i)apptainer|ghcr|runtime_image|image-manifest|[.]sif|"
+                                          r"packages: (read|write)|upload-image|IMAGE_REF|SIF_SHA|FINGERPRINT", path)
+                self.assertNotIn(new.SAMPLE, text, path)
+                self.assertNotIn("gwflow_line_count", text, path)
+                if path.suffix == ".py":
+                    compile(text, str(path), "exec")
+            ci = (dest / ".github/workflows/ci.yml").read_text()
+            release = (dest / ".github/workflows/release.yml").read_text()
+            self.assertIn('test "$QUALIFICATION" = success', ci)
+            self.assertIn("scripts/validate-package.sh", ci)
+            self.assertIn("scripts/release.py guard", release)
+            self.assertIn("build-package:\n    needs: authorize", release)
+            self.assertIn("environment: anaconda-release", release)
+            self.assertIn("scripts/release.py publish-conda", release)
+            self.assertIn("scripts/release.py publish-notes", release)
+            self.assertEqual(release.count("scripts/validate-package.sh"), 2)
+            subprocess.run([sys.executable, "-m", "unittest", "test_contract"],
+                           cwd=dest / "tests/unit", check=True)
+            with self.assertRaises(FileExistsError):
+                new.render(dest.name, Path(parent), no_image=True)
 
     def test_generated_package_qualifies_public_hits_and_first_builds(self):
         with tempfile.TemporaryDirectory() as parent:
@@ -51,6 +94,10 @@ class RenderTests(unittest.TestCase):
             self.assertNotIn("packages:", ci)
             self.assertNotIn("secrets.", ci)
             self.assertNotIn("runtime_image.py publish", ci)
+            release = (dest / ".github/workflows/release.yml").read_text()
+            self.assertIn("needs: upload-image", release)
+            self.assertIn("scripts/runtime_image.py publish", release)
+            self.assertIn("environment: anaconda-release", release)
             # Run the rendered tests in isolation, without importing the sample's scripts.
             subprocess.run([sys.executable, "-m", "unittest", "-v", "test_runtime_image"],
                            cwd=dest / "tests/unit", check=True)
