@@ -1,4 +1,6 @@
+# BEGIN IMAGE
 import os
+# END IMAGE
 import tomllib
 from pathlib import Path
 
@@ -11,7 +13,9 @@ gwf.task(
     count_lines(
         text=TextInput("lines.txt"),
         parameters=CountParameters(**profile["count"]),
+        # BEGIN IMAGE
         image=os.environ.get("WORKFLOW_SIF"),
+        # END IMAGE
     ),
     alias="summary",
     key="example",

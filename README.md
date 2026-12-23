@@ -9,7 +9,8 @@ Ask an assistant with access to your authenticated GitHub CLI to
 “Create a public MOMA-AUH/gwflow-example repository from
 MOMA-AUH/gwflow-package-template. Follow its [AGENTS.md](AGENTS.md),
 apply the repository policy, and verify CI.” Replace the example name
-with your package name. The policy automatically adds the `gwflow` GitHub
+with your package name. For a package without its own image, ask for
+`--no-image`. The policy automatically adds the `gwflow` GitHub
 topic so you can find packages by searching for `org:MOMA-AUH topic:gwflow`.
 Release credentials are configured separately.
 
@@ -25,9 +26,26 @@ python3 new.py gwflow-example --parent ..
 ```
 
 This creates `../gwflow-example/` and refuses to overwrite an existing
-directory. The distribution, Conda package, GitHub repository, and GHCR image
+directory. The distribution, Conda package, GitHub repository, and default GHCR image
 share the same name. The Python import becomes `gwflow_example`.
 The command makes no network requests and creates no Git history.
+
+### Packages without their own image
+
+For a shared library, a composite Task that delegates execution to other
+packages, or a Task that runs directly on the worker, use the following command.
+
+```bash
+python3 new.py gwflow-example --no-image --parent ..
+```
+
+The example runs with Python on the worker. CI still builds the Conda package,
+tests fresh installs, and exercises cleanup and reuse. The [release workflow](no-image/docs/releasing.md)
+qualifies and publishes the Conda package and GitHub release notes. It needs
+no Apptainer, image manifest, or GHCR permissions. The same GitHub policy
+and required `gwflow-ci` check apply to both variants.
+
+### Customize the starter
 
 [template/](template/) is itself a runnable package. Its text example has
 one retained output and a parameter that affects reuse. Run it before
@@ -37,11 +55,11 @@ changing the Task. See the [package README](template/README.md) for commands.
 | --- | --- |
 | `src/<module>/` and explicit public exports | Replace the example inputs, parameters, resources, Task, and exports. Update the recipe import test. |
 | `example/` and installed-package tests | Replace the example files and expected results. Exercise cleanup, reuse, and changed parameters. |
-| `images/runtime/envs/` | [Choose tools and lock each environment](template/README.md#change-the-runtime). Add image probes. Keep the base pinned by digest. |
+| `images/runtime/envs/` (default only) | [Choose tools and lock each environment](template/README.md#change-the-runtime). Add image probes. Keep the base pinned by digest. |
 | `pyproject.toml`, noarch recipe, and release guide | Write the description, supported versions, README, and release notes. Check the license. |
-| `gwflow-ci` and protected tags | Keep the job name stable even when internal jobs change. Retain the source manifest as `{}`. |
+| `gwflow-ci` and protected tags | Keep the job name stable even when internal jobs change. For image builds, retain the source manifest as `{}`. |
 
-The starter includes one Conda environment named `runtime`. Additional
+The default image includes one Conda environment named `runtime`. Additional
 environments share the same public Apptainer image and release. Each target
 selects its environment with `micromamba run -p /opt/conda/envs/<name>`.
 
@@ -101,7 +119,8 @@ in the branch policy. The audit accepts stronger review requirements.
 **Before releasing**, decide who can create version tags. Restrict creation
 with a separate tag ruleset for release maintainers, or require an independent
 reviewer on the deployment environment. Tag immutability alone does not
-authorize the creator. Configure the environment secret, grant GHCR access,
+authorize the creator. Configure the environment secret for either variant.
+For image builds, grant GHCR access
 and verify public image visibility as described in the
 [release guide](template/docs/releasing.md). The bootstrap leaves secrets,
 team memberships, package visibility, and reviewer assignments alone.
@@ -143,7 +162,15 @@ via PRs. When several packages share the same steps, extract them into
 versioned reusable workflows and pin callers by commit. Keep
 the fixtures, image definitions, and public API in each package.
 
-## Test this starter
+## Maintain and test the generator
+
+Keep shared files in `template/` so both variants use the same release checks.
+Enclose image-specific sections in `# BEGIN IMAGE` and `# END IMAGE` comments
+(HTML comments in Markdown). Use `# NO IMAGE ` before a host-only line.
+The generator removes the markers. Keep the default sample runnable directly
+from the checkout. For substantially different files, put a replacement at
+the same relative path under `no-image/`. List image-only files or top-level
+directories in `IMAGE_ONLY` in `new.py`.
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -155,7 +182,10 @@ responses. The [Linux workflow](.github/workflows/ci.yml) adds a second locked
 environment to a smoke package, runs the generated CI image command, checks
 both OpenSSL versions, builds the Conda artifact, and runs the installed tests.
 
-Generated packages [reuse public SIFs by fingerprint](template/docs/releasing.md#qualify-the-source).
+A separate job builds and tests a generated `--no-image` package on a fresh
+runner. Both jobs must pass for `gwflow-ci` to succeed.
+
+Packages with images [reuse public SIFs by fingerprint](template/docs/releasing.md#qualify-the-source).
 A confirmed missing image triggers a local build, including before the first
 release. Both paths run full qualification. Only a package release can publish
 an image. The template workflow has no publication jobs.

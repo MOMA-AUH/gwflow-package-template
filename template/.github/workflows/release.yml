@@ -28,6 +28,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: python3 scripts/release.py guard
 
+  # BEGIN IMAGE
   prepare-image:
     needs: authorize
     runs-on: ubuntu-24.04
@@ -91,13 +92,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/runtime_image.py publish "$RUNNER_TEMP/image"
 
+  # END IMAGE
   build-package:
+    # BEGIN IMAGE
     needs: upload-image
+    # END IMAGE
+    # NO IMAGE needs: authorize
     runs-on: ubuntu-24.04
+    # BEGIN IMAGE
     env: &image-identity
       IMAGE_REF: ${{ needs.upload-image.outputs.image_ref }}
       SIF_SHA: ${{ needs.upload-image.outputs.sif_sha }}
       FINGERPRINT: ${{ needs.upload-image.outputs.fingerprint }}
+    # END IMAGE
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -115,9 +122,11 @@ jobs:
           path: ${{ runner.temp }}/package
       - if: steps.saved.outputs.id == ''
         uses: ./.github/actions/native-tools
+        # BEGIN IMAGE
         with:
           conda: 'true'
-      - name: Inject the image manifest into a build copy and record the exact artifact
+        # END IMAGE
+      - name: Build the noarch package and record the exact artifact
         if: steps.saved.outputs.id == ''
         shell: bash -el {0}
         run: |
@@ -134,19 +143,26 @@ jobs:
           if-no-files-found: error
 
   qualify-package:
+    # BEGIN IMAGE
     needs: [build-package, upload-image]
+    # END IMAGE
+    # NO IMAGE needs: [build-package]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
+    # BEGIN IMAGE
     env: *image-identity
+    # END IMAGE
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/native-tools
+        # BEGIN IMAGE
         with:
           conda: 'true'
+        # END IMAGE
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           github-token: ${{ github.token }}
@@ -154,12 +170,16 @@ jobs:
           name: release-package
           path: ${{ runner.temp }}/package
       - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
+      # BEGIN IMAGE
       - run: python3 scripts/runtime_image.py pull "$RUNNER_TEMP/runtime.sif"
+      # END IMAGE
       - name: Run installed unit tests and the full synthetic fixture
         shell: bash -el {0}
         run: |
-          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/qualification" 1.1.0
+          # BEGIN IMAGE
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/qualification" 1.1.0
+          # END IMAGE
+          # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/qualification" 1.1.0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-qualification-${{ github.run_attempt }}
@@ -171,10 +191,15 @@ jobs:
           if-no-files-found: error
 
   upload-conda:
+    # BEGIN IMAGE
     needs: [qualify-package, upload-image]
+    # END IMAGE
+    # NO IMAGE needs: [qualify-package]
     runs-on: ubuntu-24.04
     environment: anaconda-release
+    # BEGIN IMAGE
     env: *image-identity
+    # END IMAGE
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -201,19 +226,26 @@ jobs:
         run: python scripts/release.py publish-conda "$RUNNER_TEMP/package"
 
   channel-test:
+    # BEGIN IMAGE
     needs: [upload-conda, upload-image]
+    # END IMAGE
+    # NO IMAGE needs: [upload-conda]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
+    # BEGIN IMAGE
     env: *image-identity
+    # END IMAGE
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/native-tools
+        # BEGIN IMAGE
         with:
           conda: 'true'
+        # END IMAGE
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           github-token: ${{ github.token }}
@@ -221,12 +253,16 @@ jobs:
           name: release-package
           path: ${{ runner.temp }}/package
       - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
+      # BEGIN IMAGE
       - run: python3 scripts/runtime_image.py pull "$RUNNER_TEMP/runtime.sif"
+      # END IMAGE
       - name: Install from the public channel and run the installed fixture
         shell: bash -el {0}
         run: |
-          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/channel-test" 1.1.0 channel
+          # BEGIN IMAGE
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/channel-test" 1.1.0 channel
+          # END IMAGE
+          # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/channel-test" 1.1.0 channel
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: channel-qualification-${{ github.run_attempt }}
@@ -238,12 +274,17 @@ jobs:
           if-no-files-found: error
 
   release-notes:
+    # BEGIN IMAGE
     needs: [authorize, channel-test, upload-image]
+    # END IMAGE
+    # NO IMAGE needs: [authorize, channel-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
+    # BEGIN IMAGE
     env: *image-identity
+    # END IMAGE
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

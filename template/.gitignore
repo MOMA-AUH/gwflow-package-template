@@ -6,7 +6,9 @@ dist/
 .venv/
 .pytest_cache/
 .DS_Store
+# BEGIN IMAGE
 *.sif
+# END IMAGE
 example/.gwf/
 example/.gwflow/
 example/work/

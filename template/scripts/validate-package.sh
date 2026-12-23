@@ -2,10 +2,14 @@
 # Use a new prefix for each run. Resolve dependencies and verify the installed record.
 set -euo pipefail
 package=$(realpath "${1:?expected Conda file required}")
-image=$(realpath "${2:?staged SIF required}")
-work=$(realpath -m "${3:?fresh working directory required}")
-gwflow_version=${4:?exact gwflow version required}
-mode=${5:-local}
+shift
+# BEGIN IMAGE
+image=$(realpath "${1:?staged SIF required}")
+shift
+# END IMAGE
+work=$(realpath -m "${1:?fresh working directory required}")
+gwflow_version=${2:?exact gwflow version required}
+mode=${3:-local}
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mkdir "$work"
 prefix="$work/env"
@@ -32,7 +36,10 @@ unset PYTHONPATH
 cd "$work"
 conda run -p "$prefix" python "$repo/scripts/verify-install.py" "$package" "$gwflow_version" "$mode"
 conda run --no-capture-output -p "$prefix" python -m unittest discover -s "$repo/tests/unit" -v 2>&1 | tee unit.log
-conda run --no-capture-output -p "$prefix" python "$repo/tests/integration/run_local.py" \
-  --image "$image" --workdir "$work/fixture" 2>&1 | tee fixture.log
+fixture=("$repo/tests/integration/run_local.py" --workdir "$work/fixture")
+# BEGIN IMAGE
+fixture+=(--image "$image")
+# END IMAGE
+conda run --no-capture-output -p "$prefix" python "${fixture[@]}" 2>&1 | tee fixture.log
 test -s "$work/fixture/fixture-evidence.json"
 conda list --explicit --sha256 -p "$prefix" > environment.lock

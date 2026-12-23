@@ -12,6 +12,7 @@ cp pyproject.toml README.md LICENSE "$source_tree/"
 cp -R conda-recipe "$source_tree/"
 cp -R src/gwflow_line_count "$source_tree/src/"
 find "$source_tree" -type d -name __pycache__ -prune -exec rm -rf {} +
+# BEGIN IMAGE
 manifest="$source_tree/src/gwflow_line_count/image-manifest.json"
 python - "$manifest" <<'PY'
 import json
@@ -26,6 +27,7 @@ if os.environ.get("IMAGE_REF"):
         "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]
     }}, indent=2) + "\n")
 PY
+# END IMAGE
 cat > "$temporary/condarc" <<'YAML'
 conda_build:
   pkg_format: 2
