@@ -177,9 +177,9 @@ jobs:
         shell: bash -el {0}
         run: |
           # BEGIN IMAGE
-          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/qualification" 1.1.0
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/qualification" 1.2.1
           # END IMAGE
-          # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/qualification" 1.1.0
+          # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/qualification" 1.2.1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-qualification-${{ github.run_attempt }}
@@ -260,9 +260,9 @@ jobs:
         shell: bash -el {0}
         run: |
           # BEGIN IMAGE
-          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/channel-test" 1.1.0 channel
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/runtime.sif" "$RUNNER_TEMP/channel-test" 1.2.1 channel
           # END IMAGE
-          # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/channel-test" 1.1.0 channel
+          # NO IMAGE bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/channel-test" 1.2.1 channel
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: channel-qualification-${{ github.run_attempt }}
