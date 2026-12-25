@@ -35,7 +35,7 @@ jobs:
           apptainer exec --cleanenv "$image" micromamba run -p /opt/conda/envs/tls openssl version | grep '^OpenSSL 3[.]5[.]'
           bash scripts/build-package.sh "$RUNNER_TEMP/package"
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test" 1.1.0
+            "$RUNNER_TEMP/image/runtime.sif" "$RUNNER_TEMP/test" 1.2.1
 
   no-image:
     runs-on: ubuntu-24.04
@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/gwflow-host-test"
           bash scripts/build-package.sh "$RUNNER_TEMP/package"
-          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/test" 1.1.0
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda "$RUNNER_TEMP/test" 1.2.1
 
   gwflow-ci:
     needs: [with-image, no-image]

@@ -33,7 +33,7 @@ scratch=$(mktemp -d)
 (cd images/runtime && apptainer build --fakeroot "$scratch/runtime.sif" Apptainer.def)
 bash scripts/build-package.sh "$scratch/package"
 bash scripts/validate-package.sh "$scratch"/package/*.conda \
-  "$scratch/runtime.sif" "$scratch/test" 1.1.0
+  "$scratch/runtime.sif" "$scratch/test" 1.2.1
 ```
 
 For fast checks in the development environment, run

@@ -24,7 +24,7 @@ conda activate gwflow-line-count-dev
 scratch=$(mktemp -d)
 bash scripts/build-package.sh "$scratch/package"
 bash scripts/validate-package.sh "$scratch"/package/*.conda \
-  "$scratch/test" 1.1.0
+  "$scratch/test" 1.2.1
 ```
 
 For fast checks in the development environment, run

@@ -64,7 +64,7 @@ environments share the same public Apptainer image and release. Each target
 selects its environment with `micromamba run -p /opt/conda/envs/<name>`.
 
 The template assumes Linux x86-64, Python
-3.12, gwflow 1.1.0 through the latest stable 1.x, and the MOMA-AUH Conda
+3.12, gwflow 1.2.1 through the latest stable 1.x, and the MOMA-AUH Conda
 channel. Multi-image or private deployments need a separate release design.
 
 ## Bootstrap GitHub

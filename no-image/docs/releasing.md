@@ -42,7 +42,7 @@ A failed lookup stops the check. Resolve the error before tagging.
 3. Wait for the default-branch push run of `ci.yml` to complete successfully.
 4. When authorized to publish, tag that commit with `v` followed by the exact package version.
 
-CI builds the noarch package and runs installed unit and integration tests in a fresh Conda environment for gwflow 1.1.0 and the latest stable 1.x. The starter runs directly on the worker with Python.
+CI builds the noarch package and runs installed unit and integration tests in a fresh Conda environment for gwflow 1.2.1 and the latest stable 1.x. The starter runs directly on the worker with Python.
 
 After a merge, the push run can reuse a successful pull request run. It compares Git tree hashes, which identify the files and paths in each checkout. If the hashes match and the test evidence is available, the push run links to the pull request run in its summary. Otherwise, it runs the full qualification. The release guard still requires a successful `gwflow-ci` check on the default-branch push run for the tagged commit.
 
