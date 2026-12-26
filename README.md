@@ -189,3 +189,11 @@ Packages with images [reuse public SIFs by fingerprint](template/docs/releasing.
 A confirmed missing image triggers a local build, including before the first
 release. Both paths run full qualification. Only a package release can publish
 an image. The template workflow has no publication jobs.
+
+## Choosing a release number
+
+Both generated variants include [versioning guidance](template/docs/releasing.md#choose-the-version-component).
+Add `--change` to the version check to get advice on which component to
+increment. For example, a new analysis tool in a workflow increments Y,
+while exposing additional output from an existing tool increments Z.
+The mandatory consecutive-release check still applies.
