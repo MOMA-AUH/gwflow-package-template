@@ -70,3 +70,9 @@ repository. Never force-push, disable a guard, or delete a repository to retry.
   release checks. For image builds, require public GHCR visibility and a verified anonymous
   digest pull before publishing to Anaconda. Keep actions pinned to full commit
   SHAs. Do not tag, publish, or set release secrets during bootstrap.
+
+## Release guidance
+
+Keep the [versioning guidance](template/docs/releasing.md#choose-the-version-component)
+in sync across both generated variants. Preserve the consecutive-version
+guard and the advisory `--change` option in generated packages.
