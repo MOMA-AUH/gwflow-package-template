@@ -190,6 +190,14 @@ A confirmed missing image triggers a local build, including before the first
 release. Both paths run full qualification. Only a package release can publish
 an image. The template workflow has no publication jobs.
 
+## Formatting release notes
+
+GitHub displays single newlines in release prose as line breaks. Write each
+paragraph or list item on one line and separate paragraphs with a blank line.
+Both starters test the assembled notes, including the installation instructions.
+The test uses `markdown-it-py` from the gwflow test environment to distinguish
+wrapped prose from Markdown structure and code.
+
 ## Choosing a release number
 
 Both generated variants include [versioning guidance](template/docs/releasing.md#choose-the-version-component).

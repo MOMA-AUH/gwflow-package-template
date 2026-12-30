@@ -18,6 +18,8 @@ from urllib.error import HTTPError, URLError
 # END IMAGE
 # NO IMAGE from urllib.error import URLError
 
+from markdown_it import MarkdownIt
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 # BEGIN IMAGE
@@ -355,6 +357,10 @@ directory.mkdir(parents=True)
             with patch.object(release, "api", return_value=None), patch.object(subprocess, "run") as create:
                 release.publish_notes(self.work)
                 notes = create.call_args.kwargs["input"]
+            # GitHub renders Markdown soft breaks as visible line breaks in releases.
+            for token in MarkdownIt().enable("table").parse(notes):
+                if any(child.type == "softbreak" for child in token.children or ()):
+                    self.fail(f"Keep this release paragraph or list item on one line. Found {token.content!r}")
             visible, details = notes.split("<details>")
             self.assertTrue(summary and visible.startswith(summary + "\n"))
             self.assertIn(f"{release.PACKAGE}={version}=py_0", visible)
