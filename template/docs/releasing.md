@@ -70,6 +70,9 @@ A failed lookup stops the check. Resolve the error before tagging.
 
 1. Set the intended version in `pyproject.toml`. Check the Conda build number and string in `conda-recipe/meta.yaml`.
    Write the opening of the GitHub release notes in `docs/releases/v<version>.md` as part of the same PR. Lead with what workflow users can do or what changes for them. Include any upgrade steps, access requirements, or compatibility changes they need to act on. The publisher adds the tested install command, the workflow example, and a collapsed section with checksums and test evidence. See [the v0.1.0 summary](releases/v0.1.0.md) for an example.
+   Keep each paragraph or list item on one source line. GitHub Releases displays
+   single newlines as line breaks. Separate paragraphs with blank lines and
+   preserve line breaks in fenced code blocks.
 2. Leave `src/gwflow_line_count/image-manifest.json` equal to `{}`.
 3. Merge the reviewed change through the protected default branch.
 4. Wait for the default-branch push run of `ci.yml` to complete successfully.
